@@ -232,6 +232,8 @@
   .modal {
     background: #fff; border-radius: 16px; padding: 20px 22px; width: 100%; max-width: 560px;
     box-shadow: 0 12px 40px rgba(0,0,0,.2); position: relative;
+    max-height: calc(100vh - 80px); overflow-y: auto; overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
   }
   .modal h3 { font-size: 17px; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
   .modal .close-x {
