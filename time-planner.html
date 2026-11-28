@@ -229,6 +229,19 @@
   }
   .nav-btn:hover { background: #eef1fa; border-color: #a5b4d0; }
 
+  /* ===== 家人计划整页视图 ===== */
+  #peerPage { display: none; max-width: 1360px; margin: 0 auto; padding: 16px; }
+  #peerPage.show { display: block; }
+  .pp-topbar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .pp-title { font-size: 20px; font-weight: 800; color: #3b3f63; }
+  .pp-meta { font-size: 13px; color: var(--sub); }
+  .pp-body { display: flex; gap: 14px; align-items: flex-start; }
+  .ro-review {
+    min-height: 64px; background: #fff; border-radius: 10px; padding: 10px 14px;
+    font-size: 13px; color: #555; border: 1px solid #e8eaf0; white-space: pre-wrap;
+  }
+  @media (max-width: 1000px) { .pp-body { flex-direction: column; } }
+
   /* ===== modal ===== */
   .modal-mask {
     position: fixed; inset: 0; background: rgba(40,50,70,.45); display: none;
@@ -269,6 +282,19 @@
     font-size: 13px; cursor: pointer;
   }
   .hist-day:hover { background: #e8f0fe; border-color: #7aa7ff; }
+
+  /* ===== 历史安排整页视图 ===== */
+  #histPage { display: none; max-width: 900px; margin: 0 auto; padding: 16px; }
+  #histPage.show { display: block; }
+  .hist-page-card {
+    background: #fff; border-radius: 14px; padding: 18px 22px; border: 1px solid #e8eaf0;
+    max-height: calc(100vh - 130px); overflow-y: auto; overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .hist-page-card .hist-head { font-size: 19px; padding: 9px 6px; }
+  .hist-page-card .hist-head.hist-month-h { font-size: 15px; }
+  .hist-page-card .hist-day { padding: 8px 14px; font-size: 14px; border-radius: 10px; }
+  .hist-page-card .hist-days { gap: 8px; }
   .hist-day b { color: #2b6cb0; }
   .code-box {
     font-size: 26px; font-weight: 800; letter-spacing: 6px; background: #eef1fa; color: #44518f;
@@ -400,16 +426,68 @@
   </aside>
 </main>
 
+<!-- ===== 查看家人的计划（整页） ===== -->
+<div id="peerPage">
+  <div class="pp-topbar">
+    <button class="nav-btn" id="peerBackBtn"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg> 返回我的规划</button>
+    <span class="pp-title" id="peerPageTitle"></span>
+    <span class="pp-meta" id="peerPageMeta"></span>
+  </div>
+  <div class="pp-body">
+    <section class="left">
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th style="width:34px">#</th>
+            <th>规划时段</th>
+            <th>时长</th>
+            <th>优</th>
+            <th style="min-width:180px">事项</th>
+            <th>实际时间</th>
+            <th>达成 / 差距</th>
+            <th style="min-width:150px">分析 &amp; 复盘</th>
+          </tr></thead>
+          <tbody id="peerTbody"></tbody>
+        </table>
+      </div>
+      <div class="summary">
+        <h3>TA 的当日复盘总结</h3>
+        <div id="peerReview" class="ro-review"></div>
+      </div>
+    </section>
+    <aside class="right">
+      <div class="quad-card">
+        <h2>TA 的四象限</h2>
+        <div class="quad-board">
+          <span class="axis-label lb-top">重要</span>
+          <span class="axis-label lb-bottom">不重要</span>
+          <span class="axis-label lb-left">不紧急</span>
+          <span class="axis-label lb-right">紧急</span>
+          <div class="axis-line v"></div>
+          <div class="axis-line h"></div>
+          <div class="quad-grid">
+            <div class="quad q-NW"><div class="q-title">重要 · 不紧急 → B1</div><div class="q-list" id="ppl-list-NW"></div></div>
+            <div class="quad q-NE"><div class="q-title">重要 · 紧急 → A</div><div class="q-list" id="ppl-list-NE"></div></div>
+            <div class="quad q-SW"><div class="q-title">不紧急 · 不重要 → C</div><div class="q-list" id="ppl-list-SW"></div></div>
+            <div class="quad q-SE"><div class="q-title">紧急 · 不重要 → B2</div><div class="q-list" id="ppl-list-SE"></div></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
 <div id="dropLine"></div>
 <div id="ghost" data-page-node-id="hkMl4vYOcEL2yORaKEDU1f"></div>
 
-<!-- ===== 历史安排 ===== -->
-<div class="modal-mask" id="historyMask">
-  <div class="modal">
-    <button class="close-x">✕</button>
-    <h3><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg> 历史安排</h3>
-    <div id="historyList"></div>
+<!-- ===== 历史安排（整页） ===== -->
+<div id="histPage">
+  <div class="pp-topbar">
+    <button class="nav-btn" id="histBackBtn"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg> 返回我的规划</button>
+    <span class="pp-title">历史安排</span>
+    <span class="pp-meta" id="histMeta"></span>
   </div>
+  <div class="hist-page-card" id="historyList"></div>
 </div>
 
 <!-- ===== 家人共享 ===== -->
@@ -479,7 +557,7 @@
 
 <!-- ===== 查看家人的计划 ===== -->
 <div class="modal-mask" id="peerMask">
-  <div class="modal" style="max-width:680px">
+  <div class="modal" style="max-width:820px">
     <button class="close-x">✕</button>
     <h3 id="peerTitle">查看计划</h3>
     <div id="peerContent"></div>
@@ -916,8 +994,20 @@ function closeMask(id) { $(id).classList.remove("show"); if (id === "familyMask"
 document.querySelectorAll(".modal-mask .close-x").forEach((b) => b.addEventListener("click", () => closeMask(b.closest(".modal-mask").id)));
 document.querySelectorAll(".modal-mask").forEach((m) => m.addEventListener("click", (e) => { if (e.target === m) closeMask(m.id); }));
 
-/* ---------- 历史安排 ---------- */
-$("historyBtn").addEventListener("click", () => { buildHistory(); openMask("historyMask"); });
+/* ---------- 历史安排（整页） ---------- */
+$("historyBtn").addEventListener("click", () => { buildHistory(); showHistPage(); });
+function showHistPage() {
+  document.querySelector("header").style.display = "none";
+  document.querySelector("main").style.display = "none";
+  $("histPage").classList.add("show");
+  window.scrollTo(0, 0);
+}
+function hideHistPage() {
+  $("histPage").classList.remove("show");
+  document.querySelector("header").style.display = "";
+  document.querySelector("main").style.display = "";
+}
+$("histBackBtn").addEventListener("click", hideHistPage);
 function buildHistory() {
   const keys = [];
   for (let i = 0; i < localStorage.length; i++) {
@@ -928,6 +1018,7 @@ function buildHistory() {
     }
   }
   keys.sort().reverse();
+  $("histMeta").textContent = keys.length ? "共 " + keys.length + " 天有记录 · 点击日期可回到那天" : "";
   const byYM = {};
   keys.forEach((k) => { const parts = k.split("-"); const y = parts[0], m = parts[1]; (byYM[y] = byYM[y] || {})[m] = (byYM[y][m] || []).concat(k); });
   const cy = curDate.slice(0, 4), cm = curDate.slice(5, 7);
@@ -952,7 +1043,7 @@ function buildHistory() {
   $("historyList").innerHTML = html || '<div class="muted" style="margin-top:8px">还没有任何记录</div>';
   $("historyList").querySelectorAll(".hist-head").forEach((b) =>
     b.addEventListener("click", () => b.parentElement.classList.toggle("open")));
-  $("historyList").querySelectorAll(".hist-day").forEach((b) => b.addEventListener("click", () => { switchDate(b.dataset.date); closeMask("historyMask"); }));
+  $("historyList").querySelectorAll(".hist-day").forEach((b) => b.addEventListener("click", () => { switchDate(b.dataset.date); hideHistPage(); }));
 }
 
 /* ---------- 家人共享（云端同步） ---------- */
@@ -1220,31 +1311,71 @@ function renderFamily() {
 
 function viewPeer(code) {
   const p = family.peers[code];
-  const plan = p.plan;
+  const plan = p && p.plan;
+  $("peerPageTitle").textContent = (p && p.remark || code) + " 的计划";
+  $("peerPageMeta").textContent = plan
+    ? "规划日期：" + esc(p.date) + " · 起床 " + esc(plan.wake || "—") + " · 睡觉 " + esc(plan.sleep || "—")
+    : "TA 还没有同步过计划";
   let html = "";
-  if (!plan) {
-    html = '<div class="muted">TA 还没有同步过计划</div>';
-  } else {
-    html = '<div class="muted">规划日期：' + esc(p.date) + " · 起床 " + esc(plan.wake || "") + " · 睡觉 " + esc(plan.sleep || "") + "</div>";
-    html += '<table class="ro-table"><thead><tr><th>#</th><th>时段</th><th>时长</th><th>优</th><th>事项</th><th>复盘</th></tr></thead><tbody>';
+  if (plan) {
+    // 起床行
+    html += '<tr class="wake-row"><td class="num-cell" style="color:#2b6cb0">起</td>'
+      + '<td class="time-cell"><span class="dur" style="color:#2b6cb0;font-size:14px">' + esc(plan.wake || "07:00") + '</span></td>'
+      + '<td class="dur">—</td><td>—</td>'
+      + '<td style="font-weight:700;color:#2b6cb0">起床</td>'
+      + '<td>—</td><td>—</td><td></td></tr>';
     let n = 0;
     (plan.rows || []).forEach((r) => {
       const d = calc(r);
+      const actual = r.aStart ? esc(r.aStart) + " – " + esc(r.aEnd || "") : "—";
       if (r.type === "break") {
-        html += '<tr><td>休</td><td>' + esc(r.start) + " – " + esc(r.end) + '</td><td>' + fmtDur(r.dur) + '</td><td>—</td><td class="ro-break">休息</td><td>' + esc(r.note || "") + "</td></tr>";
+        html += '<tr class="break-row"><td class="num-cell">休</td>'
+          + '<td class="time-cell">' + esc(r.start) + " – " + esc(r.end) + '</td>'
+          + '<td class="dur">' + fmtDur(r.dur) + '</td><td>—</td>'
+          + '<td class="ro-break" style="font-weight:600">休息</td>'
+          + '<td>' + actual + '</td><td>—</td>'
+          + '<td>' + esc(r.note || "") + "</td></tr>";
       } else {
         n++;
-        html += '<tr><td>' + n + '</td><td>' + esc(r.start) + " – " + esc(r.end) + '</td><td>' + fmtDur(d.d) + '</td><td>' + esc(r.priority || "") + '</td><td>' + esc(r.name || "") + '</td><td>' + esc(r.note || "") + "</td></tr>";
+        html += '<tr class="task-row"><td class="num-cell">' + n + '</td>'
+          + '<td class="time-cell">' + esc(r.start) + " – " + esc(r.end) + '</td>'
+          + '<td class="dur">' + fmtDur(d.d) + '</td>'
+          + '<td>' + esc(r.priority || "") + '</td>'
+          + '<td>' + esc(r.name || "") + '</td>'
+          + '<td class="time-cell">' + actual + '</td>'
+          + '<td class="dur">' + gapInfo(r) + '</td>'
+          + '<td>' + esc(r.note || "") + "</td></tr>";
       }
     });
-    html += "</tbody></table>";
-    if (!(plan.rows || []).length) html += '<div class="muted" style="margin-top:8px">TA 的表格还是空的</div>';
-    if (plan.review) html += '<div style="margin-top:10px;font-size:13px"><b>复盘：</b>' + esc(plan.review) + "</div>";
+    if (!(plan.rows || []).length) html += '<tr><td colspan="8" style="padding:28px;color:#999;font-size:14px">TA 的表格还是空的</td></tr>';
+    $("peerReview").textContent = plan.review || "（还没写复盘）";
+  } else {
+    html = '<tr><td colspan="8" style="padding:28px;color:#999;font-size:14px">TA 还没有同步过计划</td></tr>';
+    $("peerReview").textContent = "";
   }
-  $("peerTitle").textContent = (p.remark || code) + " 的计划";
-  $("peerContent").innerHTML = html;
-  openMask("peerMask");
+  $("peerTbody").innerHTML = html;
+  ["NE", "NW", "SE", "SW"].forEach((q) => {
+    const el = $("ppl-list-" + q);
+    el.innerHTML = "";
+    ((plan && plan.quads && plan.quads[q]) || []).forEach((item) => {
+      const d = document.createElement("div");
+      d.className = "q-item";
+      d.textContent = item;
+      el.appendChild(d);
+    });
+  });
+  closeMask("familyMask"); closeMask("peerMask");
+  if ($("histPage").classList.contains("show")) hideHistPage();
+  document.querySelector("header").style.display = "none";
+  document.querySelector("main").style.display = "none";
+  $("peerPage").classList.add("show");
+  window.scrollTo(0, 0);
 }
+$("peerBackBtn").addEventListener("click", () => {
+  $("peerPage").classList.remove("show");
+  document.querySelector("header").style.display = "";
+  document.querySelector("main").style.display = "";
+});
 
 /* ---------- 启动 ---------- */
 state = loadState(curDate);
