@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-page-node-id="cBDutgrXr9ejDWViR6GszT">
+<head data-page-node-id="VGAsTz5ga2YeHOSDy8cju7">
+<meta charset="UTF-8" data-page-node-id="vDCDroFyOrTThPYZjOD1Nu">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" data-page-node-id="TZYPGh1x3Mn6KnvKI14mgx">
+<title>每日时间规划 · 复盘</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --red-bg: #ffe0e0; --red-line: #f2b8b8;
+    --green-bg: #e2f5e9; --green-line: #b9dfc6;
+    --purple-bg: #efe6fa; --purple-line: #d5c3ee;
+    --gray-bg: #efefef; --gray-line: #d9d9d9;
+    --break-bg: #e3eeff; --break-line: #b9d4f8;
+    --ink: #333; --sub: #777;
+  }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f7f8fb; color: var(--ink); padding: 16px;
+    -webkit-user-select: none; user-select: none;
+  }
+  input, textarea, select, button { font-family: inherit; font-size: 14px; color: var(--ink); }
+  input[type="time"], input[type="date"] {
+    border: 1px solid #d5d8e0; border-radius: 6px; padding: 3px 4px; padding-right: 15px;
+    -webkit-appearance: none; appearance: none;
+    background: #fff url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23888d99' stroke-width='1.4' stroke-linecap='round'><circle cx='8' cy='8' r='5.6'/><path d='M8 4.6V8l2.4 1.5'/></svg>") no-repeat right 3px center / 11px 11px;
+  }
+  input[type="time"]::-webkit-calendar-picker-indicator,
+  input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0; }
+  input[type="time"] { width: 92px; font-size: 13px; text-align: center; }
+  select {
+    border: 1px solid #d5d8e0; border-radius: 6px; padding: 3px 5px; padding-right: 18px;
+    -webkit-appearance: none; appearance: none;
+    background: #fff url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6' fill='none' stroke='%23888d99' stroke-width='1.4' stroke-linecap='round'><path d='M1 1l4 4 4-4'/></svg>") no-repeat right 5px center / 9px 6px;
+  }
+  button { cursor: pointer; }
+
+  /* ===== header ===== */
+  header {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    gap: 10px; background: #fff; border-radius: 14px; padding: 14px 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.06); margin-bottom: 14px;
+  }
+  .date-big { font-size: 22px; font-weight: 700; }
+  .date-sub { color: var(--sub); font-size: 14px; margin-top: 2px; }
+  .wake-box { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+  .wake-box .tag { background: #e8f0fe; color: #2b6cb0; border-radius: 8px; padding: 3px 10px; font-size: 13px; }
+  #remainText { color: #2b6cb0; font-size: 13px; }
+
+  /* ===== layout ===== */
+  main { display: flex; gap: 14px; align-items: flex-start; }
+  .left { flex: 1.5; min-width: 0; }
+  .right { flex: 1; min-width: 380px; max-width: 520px; position: sticky; top: 16px; }
+
+  /* ===== toolbar ===== */
+  .toolbar { display: flex; gap: 10px; margin-bottom: 10px; }
+  .toolbar button {
+    border: none; border-radius: 10px; padding: 8px 16px; font-size: 14px; font-weight: 600;
+    background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.08);
+  }
+  .toolbar button:hover { background: #f0f4ff; }
+
+  /* ===== table ===== */
+  .table-wrap {
+    background: #fff; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.06);
+    overflow: auto; padding: 6px;
+  }
+  .table-wrap.droptarget { outline: 3px dashed #7aa7ff; outline-offset: -4px; background: #f4f8ff; }
+  table { border-collapse: collapse; width: 100%; min-width: 860px; }
+  th {
+    font-size: 13px; color: var(--sub); font-weight: 600; padding: 8px 6px;
+    border-bottom: 2px solid #e8eaf0; text-align: center; white-space: nowrap;
+  }
+  td { border-bottom: 1px solid #eef0f5; padding: 6px 6px; text-align: center; vertical-align: middle; }
+  tr.task-row, tr.wake-row { background: #fff; }
+  tr.break-row { background: var(--break-bg); }
+  tr.task-row:hover, tr.wake-row:hover { background: #f6f8ff; }
+  tr.break-row:hover { background: #d6e6fd; }
+  .num-cell { font-weight: 700; color: #7aa7ff; width: 34px; cursor: grab; touch-action: none; }
+  tr.break-row .num-cell { color: #2f5f9e; font-size: 12px; }
+  .time-cell { white-space: nowrap; }
+  .time-cell input { width: 88px; text-align: center; }
+  .dur { font-size: 13px; font-weight: 600; color: #4a5568; white-space: nowrap; }
+  .prio-chip {
+    display: inline-block; border-radius: 6px; padding: 2px 8px; font-size: 12px; font-weight: 700;
+  }
+  .p-A { background: #fde8e8; color: #c53030; }
+  .p-B1 { background: #e6f6ea; color: #276749; }
+  .p-B2 { background: #f0e8fb; color: #6b46c1; }
+  .p-C { background: #eee; color: #666; }
+  .name-input, .note-input {
+    width: 100%; border: 1px solid transparent; border-radius: 6px; padding: 5px 7px;
+    background: transparent; -webkit-user-select: text; user-select: text;
+  }
+  .name-input:hover, .note-input:hover { background: #f5f7fa; }
+  .name-input:focus, .note-input:focus { background: #fff; border-color: #a5c2ff; outline: none; }
+  .gap-pos { color: #d64545; font-weight: 700; }
+  .gap-neg { color: #2f9e44; font-weight: 700; }
+  .gap-ok { color: #276749; font-weight: 700; }
+  .gap-sub { display: block; font-size: 11px; color: var(--sub); font-weight: 400; }
+  .del-btn {
+    border: none; background: transparent; color: #c0c4d0; font-size: 16px; border-radius: 6px;
+    width: 26px; height: 26px;
+  }
+  .del-btn:hover { background: #fde8e8; color: #c53030; }
+  .dur-select { width: 74px; }
+  .prio-select { font-weight: 700; }
+  .prio-select.p-A { color: #c53030; }
+  .prio-select.p-B1 { color: #276749; }
+  .prio-select.p-B2 { color: #6b46c1; }
+  .prio-select.p-C { color: #666; }
+  .mv-btn {
+    border: none; background: transparent; color: #a0a8bd; font-size: 12px; border-radius: 5px;
+    width: 20px; height: 24px; padding: 0;
+  }
+  .mv-btn:hover { background: #e8f0fe; color: #2b6cb0; }
+  .quad.drop-hint { outline: 2px dashed #7aa7ff; outline-offset: -3px; }
+
+  /* ===== sleep bar ===== */
+  .sleep-bar {
+    display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+    background: #eef1fa; border-radius: 12px; padding: 10px 16px; margin-top: 10px;
+    font-size: 15px; font-weight: 600; color: #44518f;
+  }
+
+  /* ===== daily review ===== */
+  .summary {
+    background: #fff; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.06);
+    padding: 14px 16px; margin-top: 12px;
+  }
+  .summary h3 { font-size: 15px; margin-bottom: 8px; color: #c53030; }
+  .summary textarea {
+    width: 100%; min-height: 80px; border: 1px solid #d5d8e0; border-radius: 8px;
+    padding: 8px; resize: vertical; -webkit-user-select: text; user-select: text;
+  }
+
+  /* ===== quadrant ===== */
+  .quad-card { background: #fff; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.06); padding: 14px; }
+  .quad-card h2 { font-size: 16px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .quad-board { position: relative; padding: 30px 46px 30px 46px; }
+  .quad-grid {
+    position: relative; z-index: 1;
+    display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+    grid-template-rows: minmax(0,1fr) minmax(0,1fr); gap: 14px;
+  }
+  .quad {
+    border-radius: 12px; padding: 10px; min-height: 160px; display: flex; flex-direction: column; gap: 6px;
+    border: 1px solid transparent; min-width: 0;
+  }
+  /* 十字轴线（穿行于四格之间 + 四端出头） */
+  .axis-line { position: absolute; background: #a8aec2; }
+  .axis-line.v { top: 30px; bottom: 30px; left: 50%; width: 2px; transform: translateX(-50%); }
+  .axis-line.h { left: 46px; right: 46px; top: 50%; height: 2px; transform: translateY(-50%); }
+  .axis-line.v::before {
+    content: ""; position: absolute; top: -9px; left: 50%; transform: translateX(-50%);
+    border: 5px solid transparent; border-top: 0; border-bottom: 9px solid #a8aec2;
+  }
+  .axis-line.h::after {
+    content: ""; position: absolute; right: -9px; top: 50%; transform: translateY(-50%);
+    border: 5px solid transparent; border-right: 0; border-left: 9px solid #a8aec2;
+  }
+  .axis-label { position: absolute; font-size: 11px; color: var(--sub); white-space: nowrap; }
+  .lb-top { top: 2px; left: 50%; transform: translateX(-50%); }
+  .lb-bottom { bottom: 2px; left: 50%; transform: translateX(-50%); }
+  .lb-left { left: 0; top: 50%; transform: translateY(-50%); }
+  .lb-right { right: 0; top: 50%; transform: translateY(-50%); }
+  .q-NE { background: var(--red-bg); border-color: var(--red-line); }
+  .q-NW { background: var(--green-bg); border-color: var(--green-line); }
+  .q-SE { background: var(--purple-bg); border-color: var(--purple-line); }
+  .q-SW { background: var(--gray-bg); border-color: var(--gray-line); }
+  .quad .q-title { font-size: 13px; font-weight: 700; }
+  .q-NE .q-title { color: #c53030; } .q-NW .q-title { color: #276749; }
+  .q-SE .q-title { color: #6b46c1; } .q-SW .q-title { color: #555; }
+  .q-list { display: flex; flex-direction: column; gap: 5px; flex: 1; }
+  .chip {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    background: rgba(255,255,255,.85); border-radius: 8px; padding: 6px 8px;
+    font-size: 13px; cursor: grab; touch-action: none; box-shadow: 0 1px 3px rgba(0,0,0,.08);
+  }
+  .chip:active { cursor: grabbing; }
+  .chip .chip-del { border: none; background: transparent; color: #b0b4c0; font-size: 13px; padding: 0 2px; }
+  .chip .chip-del:hover { color: #c53030; }
+  .q-add { display: flex; gap: 5px; margin-top: 4px; }
+  .q-add input {
+    flex: 1; min-width: 0; border: 1px solid rgba(0,0,0,.12); border-radius: 8px; padding: 5px 8px;
+    background: rgba(255,255,255,.9); -webkit-user-select: text; user-select: text;
+  }
+  .q-add button {
+    border: none; border-radius: 8px; padding: 5px 10px; font-weight: 700;
+    background: rgba(255,255,255,.9); color: #555;
+  }
+  .q-add button:hover { background: #fff; }
+  .drag-hint { font-size: 12px; color: var(--sub); margin-top: 10px; text-align: center; }
+  .meal-chips { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--sub); font-weight: 500; }
+  .meal-chip {
+    border: 1px dashed #9fb2d0; background: #f4f8ff; border-radius: 8px; padding: 3px 10px;
+    font-size: 12px; font-weight: 600; color: #44518f; cursor: grab; touch-action: none;
+    -webkit-user-select: none; user-select: none;
+  }
+  .meal-chip:active { cursor: grabbing; background: #e3eeff; }
+
+  /* ===== drag ghost ===== */
+  #ghost {
+    position: fixed; z-index: 999; pointer-events: none; display: none;
+    background: #fff; border: 2px solid #7aa7ff; border-radius: 10px;
+    padding: 6px 12px; font-size: 13px; font-weight: 600; box-shadow: 0 6px 16px rgba(0,0,0,.18);
+  }
+  #dropLine {
+    position: fixed; z-index: 998; height: 3px; pointer-events: none; display: none;
+    background: #7aa7ff; border-radius: 2px; box-shadow: 0 0 6px rgba(122,167,255,.8);
+  }
+
+  @media (max-width: 1000px) {
+    main { flex-direction: column; }
+    .right { position: static; max-width: none; width: 100%; min-width: 0; }
+  }
+
+  /* ===== header nav ===== */
+  .head-nav { display: flex; gap: 8px; }
+  .nav-btn {
+    border: 1px solid #d5d8e0; background: #fff; border-radius: 10px; padding: 7px 13px;
+    font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .nav-btn:hover { background: #eef1fa; border-color: #a5b4d0; }
+
+  /* ===== modal ===== */
+  .modal-mask {
+    position: fixed; inset: 0; background: rgba(40,50,70,.45); display: none;
+    align-items: flex-start; justify-content: center; z-index: 1000; padding: 40px 16px; overflow: auto;
+  }
+  .modal-mask.show { display: flex; }
+  .modal {
+    background: #fff; border-radius: 16px; padding: 20px 22px; width: 100%; max-width: 560px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.2); position: relative;
+  }
+  .modal h3 { font-size: 17px; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+  .modal .close-x {
+    position: absolute; top: 12px; right: 12px; border: none; background: #f2f3f7;
+    color: #666; border-radius: 8px; width: 28px; height: 28px; font-size: 13px;
+  }
+  .modal .close-x:hover { background: #fde8e8; color: #c53030; }
+  .muted { color: var(--sub); font-size: 12px; }
+  .modal input {
+    border: 1px solid #d5d8e0; border-radius: 8px; padding: 6px 10px; font-size: 13px;
+    -webkit-user-select: text; user-select: text;
+  }
+  .hist-group > .hist-body { display: none; }
+  .hist-group.open > .hist-body { display: block; }
+  .hist-head {
+    border: none; background: transparent; cursor: pointer; width: 100%; text-align: left;
+    display: flex; align-items: center; gap: 6px; padding: 6px 4px;
+    font-size: 16px; font-weight: 700; color: #44518f; border-radius: 8px;
+  }
+  .hist-head:hover { background: #f2f5fc; }
+  .hist-head .arrow { display: inline-block; font-size: 12px; color: #98a2bd; transition: transform .15s; }
+  .hist-group.open > .hist-head .arrow { transform: rotate(90deg); }
+  .hist-head.hist-month-h { font-size: 13px; font-weight: 600; color: var(--sub); padding: 4px 4px; margin-top: 2px; }
+  .hist-days { display: flex; flex-wrap: wrap; gap: 6px; }
+  .hist-day {
+    border: 1px solid #d5d8e0; background: #f7f8fb; border-radius: 8px; padding: 5px 10px;
+    font-size: 13px; cursor: pointer;
+  }
+  .hist-day:hover { background: #e8f0fe; border-color: #7aa7ff; }
+  .hist-day b { color: #2b6cb0; }
+  .code-box {
+    font-size: 26px; font-weight: 800; letter-spacing: 6px; background: #eef1fa; color: #44518f;
+    padding: 8px 18px; border-radius: 12px; display: inline-block; min-width: 130px; text-align: center;
+  }
+  .fam-row {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    border: 1px solid #e8eaf0; border-radius: 10px; padding: 8px 12px; margin-bottom: 8px;
+  }
+  .fam-row .fam-name { font-weight: 700; font-size: 14px; }
+  .mini-btn { border: 1px solid #d5d8e0; background: #fff; border-radius: 7px; padding: 4px 10px; font-size: 12px; }
+  .mini-btn:hover { background: #eef1fa; }
+  .mini-btn.danger:hover { background: #fde8e8; color: #c53030; border-color: #f2b8b8; }
+  .ro-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  .ro-table th { text-align: left; border-bottom: 2px solid #e8eaf0; padding: 6px 8px; font-size: 12px; color: var(--sub); }
+  .ro-table td { border-bottom: 1px solid #eef0f5; padding: 6px 8px; }
+  .ro-break { color: #2f5f9e; font-weight: 600; }
+</style>
+</head>
+<body data-page-node-id="06FHiC57XvgbP1TMkPHFry">
+
+<header data-page-node-id="mlxy7iEXKk761eUeKG5Kbc">
+  <div data-page-node-id="KA5xzIUAOzoVc1LUPO5Bfz">
+    <div class="date-big" id="dateText" data-page-node-id="nLZOgWfN2lNE61o1KZp5ZL"></div>
+    <div class="date-sub" data-page-node-id="M8ptugwW1VGTWXc02koyxS">点击日期可切换到别的日子，每天的数据分开保存</div>
+  </div>
+  <div class="wake-box" data-page-node-id="RWETutfy0Yn6pxjvDPU52Z">
+    <span class="tag" data-page-node-id="WdI6DIqLpS6LWyPP4U1FAy"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 16a7 7 0 0 1 14 0"/><path d="M12 3.5v2.5M5.2 7.2l1.6 1.6M18.8 7.2l-1.6 1.6"/><path d="M2.5 16h19M2.5 19.5h19"/></svg> 起床</span>
+    <input type="time" id="wakeInput" data-page-node-id="txkp9j8f4QhD1BAkiwrx3J">
+    <span id="remainText" data-page-node-id="IQ7qepLLF25zHicwFdR1nc"></span>
+  <div class="head-nav">
+    <button class="nav-btn" id="historyBtn"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg> 历史安排</button>
+    <button class="nav-btn" id="familyBtn"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.5-3 2.7-5 5.5-5s5 2 5.5 5"/><circle cx="16.5" cy="9" r="2.4"/><path d="M15.8 14.2c2.2.4 4 2 4.6 4.8"/></svg> 家人共享</button>
+  </div>
+</header>
+
+<main data-page-node-id="1ajsLrMT4SQuAkFipmKo0x">
+  <!-- ============ 左：规划表 ============ -->
+  <section class="left" data-page-node-id="AdQnFpYGOddFG1itQimGJH">
+    <div class="toolbar" data-page-node-id="HN3pIL29B2KGuRChZaKuVR">
+      <button id="addTaskBtn" data-page-node-id="d2Nd5Ze66nDz2Ueu5UewEk">＋ 添加事项</button>
+      <button id="addBreakBtn" data-page-node-id="8UIg6PrJW47NWkgnVh8h1p"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 10h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M16 11h1.5a2.75 2.75 0 0 1 0 5.5H16"/><path d="M8.5 3.5c0 1.2-1 1.6-1 3M12.5 3.5c0 1.2-1 1.6-1 3"/></svg> 添加休息</button>
+    </div>
+
+    <div class="table-wrap" id="tableWrap" data-page-node-id="qtQCyDiLROLIS5MPVARUlu">
+      <table data-page-node-id="KdMiLZ4dbEvwVscRnIzRkG">
+        <thead data-page-node-id="WBpO7P3rzmTrWSERQ5v9U5">
+          <tr data-page-node-id="nzCKDUpt88TT4ops47CsQE">
+            <th style="width:34px" data-page-node-id="Up2HtlOmZbpvgbSnYQnBDy">#</th>
+            <th data-page-node-id="XTa3qdDBoKHmGyd8yvittE">规划时段</th>
+            <th data-page-node-id="iQw358Igq7VGcfqLOcBLnn">时长</th>
+            <th data-page-node-id="WOetMs5VwH8WTexQHjdFYq">优</th>
+            <th style="min-width:180px" data-page-node-id="Hwrx7I3WtvcxA6v16ssCFt">事项</th>
+            <th data-page-node-id="PFKmwW59y4XysAmJetElU3">实际时间</th>
+            <th data-page-node-id="Qw3Df6WLCZdN4D18QEpBVb">达成 / 差距</th>
+            <th style="min-width:150px" data-page-node-id="7D9aLwEfjffthv0DyGnGTl">分析 &amp; 复盘</th>
+            <th style="width:92px" data-page-node-id="JHq09xPby3WfizgL5FPnNN"></th>
+          </tr>
+        </thead>
+        <tbody id="tbody" data-page-node-id="gHYCPjIy56TXjw2RwtlkPx"></tbody>
+      </table>
+    </div>
+
+    <div class="sleep-bar" data-page-node-id="R28qqwcvWN6bfDPcyFN1mR">
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M19.5 13.5A7.8 7.8 0 0 1 10.5 4.5a7.5 7.5 0 1 0 9 9z"/></svg> 晚上睡觉时间
+      <input type="time" id="sleepInput" data-page-node-id="UzYKQCtw6zropmmTFrxsT3">
+    </div>
+
+    <div class="summary" data-page-node-id="6gB39OJc1iQvj9P2WsFCR4">
+      <h3 data-page-node-id="B89st4QgcfACxACBn3t0XY">当日复盘总结</h3>
+      <textarea id="dayReview" placeholder="今天整体做得怎么样？哪里超时了、为什么？明天怎么改进…"></textarea>
+    </div>
+  </section>
+
+  <!-- ============ 右：四象限 ============ -->
+  <aside class="right" data-page-node-id="0EqngdjNBcZeWfZA1YAA06">
+    <div class="quad-card" data-page-node-id="uAJoDiQajlzIJnr5fKXc4s">
+      <h2 data-page-node-id="4B7j6i0KpkwzcOJ7kIRrJl"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.4-6.5-10.2A6.5 6.5 0 0 1 12 4.3a6.5 6.5 0 0 1 6.5 6.5C18.5 15.6 12 21 12 21z"/><circle cx="12" cy="10.8" r="2"/></svg> 今日四象限
+        <span class="meal-chips">三餐：
+          <span class="meal-chip" data-meal="早餐">早餐</span>
+          <span class="meal-chip" data-meal="午餐">午餐</span>
+          <span class="meal-chip" data-meal="晚餐">晚餐</span>
+        </span>
+      </h2>
+      <div class="quad-board" data-page-node-id="wqsnKO41JgL0hltN4aFChe">
+        <span class="axis-label lb-top" data-page-node-id="olFHGWIoMBVkiKsSrrfI0W">重要</span>
+        <span class="axis-label lb-bottom">不重要</span>
+        <span class="axis-label lb-left">不紧急</span>
+        <span class="axis-label lb-right">紧急</span>
+        <div class="axis-line v"></div>
+        <div class="axis-line h"></div>
+        <div class="quad-grid" data-page-node-id="q1rHEQbni3lmZWra1cAPsU">
+          <div class="quad q-NW" data-q="NW" data-page-node-id="HOqB20miDXVkpBRkwpLcBx">
+            <div class="q-title" data-page-node-id="bkNUotjN9Bj3cOKB7JY8ID">重要 · 不紧急 → B1</div>
+            <div class="q-list" id="list-NW" data-page-node-id="PwE8o7HXqMWlnupZsEDNBc"></div>
+            <div class="q-add" data-page-node-id="e45R9mnDAgXrV9pZXnQFJT">
+              <input type="text" placeholder="添加事项…" data-q="NW" data-page-node-id="7b0GzXNUSpFzh1u98x5534">
+              <button data-q="NW" data-page-node-id="1XW6Td57tHTgc28fDdZRSu">＋</button>
+            </div>
+          </div>
+          <div class="quad q-NE" data-q="NE" data-page-node-id="TUbVugjt3XXrftapLzzNAZ">
+            <div class="q-title" data-page-node-id="nbXkeog7wWCvALrU1E26G5">重要 · 紧急 → A</div>
+            <div class="q-list" id="list-NE" data-page-node-id="etgj817DmJnmHc3UUmGY9j"></div>
+            <div class="q-add" data-page-node-id="GjOqUPHEiWCa4Jfdvxv2Q8">
+              <input type="text" placeholder="添加事项…" data-q="NE" data-page-node-id="BPNyEPXVk0rdcRjjZiF0Mo">
+              <button data-q="NE" data-page-node-id="Q9Bdq7dfGVGA5ISq7t4wgG">＋</button>
+            </div>
+          </div>
+          <div class="quad q-SW" data-q="SW" data-page-node-id="HrjvX4pqbabyYTvHwP48tG">
+            <div class="q-title" data-page-node-id="R8e2eY4n2dVteaGaTeg4mb">不紧急 · 不重要 → C</div>
+            <div class="q-list" id="list-SW" data-page-node-id="RCi1RQA9aIYgsebZDpDGN5"></div>
+            <div class="q-add" data-page-node-id="RPX8ShDjsfL491klk2N9yl">
+              <input type="text" placeholder="添加事项…" data-q="SW" data-page-node-id="ve8qP57qVXjVIr5xtt5kpt">
+              <button data-q="SW" data-page-node-id="hQy1FAVBzqoA7Ebgub0dqv">＋</button>
+            </div>
+          </div>
+          <div class="quad q-SE" data-q="SE" data-page-node-id="HFY4FGzWWpB43E8n3Kbak0">
+            <div class="q-title" data-page-node-id="veZch8yaLu8hbqK43raYfv">紧急 · 不重要 → B2</div>
+            <div class="q-list" id="list-SE" data-page-node-id="Ml0zsvEH2I5UP85YmUMkB5"></div>
+            <div class="q-add" data-page-node-id="GFrXZNRlfRTEpc3UIQjjpm">
+              <input type="text" placeholder="添加事项…" data-q="SE" data-page-node-id="irH7yw341MHOAA2ecEIbmZ">
+              <button data-q="SE" data-page-node-id="nqAfbeVh2HIsTRho0DHUhU">＋</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="drag-hint" data-page-node-id="Fgyg7L1YE7CakzjvBKqF38"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 20 4M20 4h-6M20 4v6"/></svg> 拖到左边表格排时间、拖到其他象限可移动 · 表格里双击或长按一行可复制 · ↑↓ 调顺序</div>
+    </div>
+  </aside>
+</main>
+
+<div id="dropLine"></div>
+<div id="ghost" data-page-node-id="hkMl4vYOcEL2yORaKEDU1f"></div>
+
+<!-- ===== 历史安排 ===== -->
+<div class="modal-mask" id="historyMask">
+  <div class="modal">
+    <button class="close-x">✕</button>
+    <h3><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg> 历史安排</h3>
+    <div id="historyList"></div>
+  </div>
+</div>
+
+<!-- ===== 家人共享 ===== -->
+<div class="modal-mask" id="familyMask">
+  <div class="modal">
+    <button class="close-x">✕</button>
+    <h3><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.5-3 2.7-5 5.5-5s5 2 5.5 5"/><circle cx="16.5" cy="9" r="2.4"/><path d="M15.8 14.2c2.2.4 4 2 4.6 4.8"/></svg> 家人共享</h3>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span class="muted">模式</span>
+      <select id="famMode" style="font-size:13px;padding:4px 26px 4px 10px">
+        <option value="share">家人共享代码</option>
+        <option value="login">登录账号</option>
+      </select>
+    </div>
+
+    <div id="sharePanel">
+      <div class="muted" style="margin-top:10px">生成一个共享码发给家人；家人在自己的设备上输入你的码，就能互相看到彼此的当日规划。可以添加多位家人并给每个人备注姓名。</div>
+      <div style="margin-top:14px">
+        <div class="muted">我的共享码（自动同步我的当日规划到云端）</div>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap">
+          <span class="code-box" id="myCodeBox">——</span>
+          <button class="mini-btn" id="genCodeBtn">生成 / 重新生成</button>
+          <button class="mini-btn" id="copyCodeBtn">复制</button>
+          <input id="myNameInput" placeholder="你的名字（对方会看到）" style="width:150px">
+        </div>
+        <div id="syncStatus" class="muted" style="margin-top:8px"></div>
+      </div>
+      <div style="margin-top:16px;border-top:1px solid #eef0f5;padding-top:14px">
+        <div class="muted">添加家人：输入 TA 的共享码 + 给 TA 的备注姓名</div>
+        <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">
+          <input id="peerCodeInput" placeholder="共享码，如 7K3P" style="width:120px;letter-spacing:2px">
+          <input id="peerNameInput" placeholder="备注姓名，如：妈妈" style="flex:1;min-width:130px">
+          <button class="mini-btn" id="addPeerBtn" style="padding:6px 16px">添加</button>
+        </div>
+      </div>
+      <div style="margin-top:14px">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div class="muted">家人列表</div>
+          <button class="mini-btn" id="refreshPeersBtn">刷新</button>
+        </div>
+        <div id="peerList" style="margin-top:8px"></div>
+      </div>
+    </div>
+
+    <div id="loginPanel" style="display:none">
+      <div class="muted" style="margin-top:10px">生成登录码后，在另一台设备上打开本网站 → 家人共享 → 登录账号 → 输入这个码，就能登录同一个账号：两边的表格、象限修改都会自动双向同步。</div>
+      <div style="margin-top:14px">
+        <div class="muted">我的登录码（本账号数据自动同步到云端）</div>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap">
+          <span class="code-box" id="myLoginBox">——</span>
+          <button class="mini-btn" id="genLoginBtn">生成 / 重新生成</button>
+          <button class="mini-btn" id="copyLoginBtn">复制</button>
+          <button class="mini-btn danger" id="logoutBtn" style="display:none">退出登录</button>
+        </div>
+        <div id="loginStatus" class="muted" style="margin-top:8px"></div>
+      </div>
+      <div style="margin-top:16px;border-top:1px solid #eef0f5;padding-top:14px">
+        <div class="muted">登录到别的账号：输入 TA 的登录码（会载入该账号的全部数据，之后的修改双向同步）</div>
+        <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">
+          <input id="loginCodeInput" placeholder="登录码，如 7K3P" style="width:130px;letter-spacing:2px">
+          <button class="mini-btn" id="doLoginBtn" style="padding:6px 16px">登录</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 查看家人的计划 ===== -->
+<div class="modal-mask" id="peerMask">
+  <div class="modal" style="max-width:680px">
+    <button class="close-x">✕</button>
+    <h3 id="peerTitle">查看计划</h3>
+    <div id="peerContent"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const LS_PREFIX = "fms-planner-";
+const $ = (id) => document.getElementById(id);
+const PRIO_BY_Q = { NE: "A", NW: "B1", SE: "B2", SW: "C" };
+const PRIO_LABEL = { A: "A", B1: "B1", B2: "B2", C: "C" };
+
+/* ---------- 时间工具 ---------- */
+function t2m(t) { if (!t || !/^\d{2}:\d{2}$/.test(t)) return null; const [h, m] = t.split(":").map(Number); return h * 60 + m; }
+function m2t(m) { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }
+function diffMin(a, b) { let d = t2m(b) - t2m(a); if (d !== null && d < 0) d += 1440; return d; }
+function fmtDur(min) {
+  if (min === null || isNaN(min)) return "";
+  min = Math.round(min);
+  if (min < 60) return min + "分钟";
+  const h = Math.floor(min / 60), m = min % 60;
+  return m === 0 ? h + "小时" : h + "小时" + m + "分钟";
+}
+
+/* ---------- 状态 ---------- */
+let curDate = toKey(new Date());
+let state = null;
+function toKey(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function loadState(key) {
+  const raw = localStorage.getItem(LS_PREFIX + key);
+  if (raw) { try { return JSON.parse(raw); } catch (e) {} }
+  return { wake: "07:00", sleep: "22:30", quads: { NE: [], NW: [], SE: [], SW: [] }, rows: [], review: "" };
+}
+function save() { localStorage.setItem(LS_PREFIX + curDate, JSON.stringify(state)); updateRemain(); publishSoon(); loginSoon(); }
+
+/* ---------- 日期 ---------- */
+const WEEK = ["日", "一", "二", "三", "四", "五", "六"];
+function renderDate() {
+  const [y, m, d] = curDate.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  $("dateText").textContent = y + " 年 " + m + " 月 " + d + " 日 · 星期" + WEEK[dt.getDay()];
+}
+/* 日期切换：点击标题弹出选择 */
+$("dateText").style.cursor = "pointer";
+$("dateText").title = "点击修改日期";
+$("dateText").addEventListener("click", () => {
+  const inp = document.createElement("input");
+  inp.type = "date"; inp.value = curDate;
+  inp.style.cssText = "position:fixed;opacity:0;pointer-events:none";
+  document.body.appendChild(inp);
+  inp.addEventListener("change", () => { if (inp.value) switchDate(inp.value); inp.remove(); });
+  inp.addEventListener("cancel", () => inp.remove());
+  inp.showPicker ? inp.showPicker() : inp.click();
+});
+function switchDate(key) {
+  curDate = key;
+  state = loadState(key);
+  renderAll();
+}
+
+/* ---------- 渲染 ---------- */
+function renderAll() { renderDate(); renderHeader(); renderTable(); renderQuads(); updateRemain(); }
+function renderHeader() { $("wakeInput").value = state.wake; $("sleepInput").value = state.sleep; $("dayReview").value = state.review || ""; }
+
+function renderTable() {
+  const tb = $("tbody");
+  tb.innerHTML = "";
+  // 起床行：固定在表格最上方
+  const wakeTr = document.createElement("tr");
+  wakeTr.className = "wake-row";
+  wakeTr.innerHTML =
+    '<td class="num-cell" style="color:#2b6cb0">起</td>' +
+    '<td class="time-cell planned"><span class="dur" style="color:#2b6cb0;font-size:14px">' + esc(state.wake || "07:00") + '</span></td>' +
+    '<td class="dur">—</td><td>—</td>' +
+    '<td style="font-weight:700;color:#2b6cb0">起床</td>' +
+    '<td>—</td><td>—</td><td></td><td></td>';
+  tb.appendChild(wakeTr);
+  let n = 0;
+  state.rows.forEach((row, i) => {
+    const tr = document.createElement("tr");
+    tr.dataset.id = row.id;
+    const opsCell = '<td style="white-space:nowrap"><button class="mv-btn" data-mv="up" title="上移">↑</button><button class="mv-btn" data-mv="down" title="下移">↓</button><button class="del-btn" title="删除">✕</button></td>';
+    if (row.type === "break") {
+      tr.className = "break-row";
+      tr.innerHTML =
+        '<td class="num-cell">休</td>' +
+        '<td class="time-cell planned"><input type="time" data-f="start" value="' + esc(row.start) + '"> – <input type="time" data-f="end" value="' + esc(row.end) + '"></td>' +
+        '<td><select class="dur-select" data-f="dur">' + [5,10,15,20,30].map(v =>
+          '<option value="' + v + '"' + (row.dur === v ? " selected" : "") + '>' + v + '分钟</option>').join("") +
+          (row.dur && ![5,10,15,20,30].includes(row.dur) ? '<option value="' + row.dur + '" selected>' + row.dur + '分钟</option>' : "") +
+        '</select></td>' +
+        '<td>—</td>' +
+        '<td><span style="color:#2f5f9e;font-weight:600;display:inline-flex;align-items:center;gap:4px"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 10h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M16 11h1.5a2.75 2.75 0 0 1 0 5.5H16"/><path d="M8.5 3.5c0 1.2-1 1.6-1 3M12.5 3.5c0 1.2-1 1.6-1 3"/></svg> 休息</span></td>' +
+        '<td>—</td><td>—</td><td><input class="note-input" data-f="note" value="' + esc(row.note || "") + '" placeholder="…"></td>' +
+        opsCell;
+    } else {
+      n++;
+      const { d } = calc(row);
+      const prio = row.priority || "";
+      const gap = gapInfo(row);
+      tr.className = "task-row";
+      tr.innerHTML =
+        '<td class="num-cell">' + n + '</td>' +
+        '<td class="time-cell planned"><input type="time" data-f="start" value="' + esc(row.start) + '"> – <input type="time" data-f="end" value="' + esc(row.end) + '"></td>' +
+        '<td class="dur">' + fmtDur(d) + '</td>' +
+        '<td><select class="prio-select ' + (prio ? "p-" + prio : "") + '" data-f="prio">' +
+          '<option value=""></option>' + ["A","B1","B2","C"].map(p =>
+            '<option value="' + p + '"' + (prio === p ? " selected" : "") + '>' + p + '</option>').join("") +
+          '</select></td>' +
+        '<td><input class="name-input" data-f="name" value="' + esc(row.name || "") + '" placeholder="要做的事…"></td>' +
+        '<td class="time-cell planned"><input type="time" data-f="aStart" value="' + esc(row.aStart) + '"> – <input type="time" data-f="aEnd" value="' + esc(row.aEnd) + '"></td>' +
+        '<td class="dur">' + gap + '</td>' +
+        '<td><input class="note-input" data-f="note" value="' + esc(row.note || "") + '" placeholder="复盘…"></td>' +
+        opsCell;
+    }
+    tb.appendChild(tr);
+  });
+  if (!state.rows.length) {
+    const empty = document.createElement("tr");
+    empty.innerHTML = '<td colspan="9" style="padding:28px;color:#999;font-size:14px">还没有安排～ 点上面「＋ 添加事项」，或者从右边四象限把事情拖进来</td>';
+    tb.appendChild(empty);
+  }
+}
+
+function calc(row) {
+  const s = t2m(row.start), e = t2m(row.end);
+  let d = null;
+  if (s !== null && e !== null) { d = e - s; if (d < 0) d += 1440; }
+  return { s, e, d };
+}
+function gapInfo(row) {
+  const as = t2m(row.aStart), ae = t2m(row.aEnd);
+  if (as === null || ae === null) return "";
+  let act = ae - as; if (act < 0) act += 1440;
+  const { d: plan } = calc(row);
+  if (plan === null) return '<span class="gap-sub">实际' + fmtDur(act) + '</span>';
+  const gap = act - plan;
+  const sub = '<span class="gap-sub">实际 ' + fmtDur(act) + '</span>';
+  if (gap === 0) return '<span class="gap-ok">✓ 刚好</span>' + sub;
+  if (gap > 0) return '<span class="gap-pos">+' + fmtDur(gap) + '</span>' + sub;
+  return '<span class="gap-neg">-' + fmtDur(-gap) + '</span>' + sub;
+}
+function esc(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&gt;").replace(/"/g, "&quot;"); }
+
+/* ---------- 四象限 ---------- */
+function renderQuads() {
+  ["NE", "NW", "SE", "SW"].forEach((q) => {
+    const list = $("list-" + q);
+    list.innerHTML = "";
+    state.quads[q].forEach((item, idx) => {
+      const chip = document.createElement("div");
+      chip.className = "chip";
+      chip.innerHTML = '<span>' + esc(item) + '</span><button class="chip-del" title="删除">✕</button>';
+      chip.querySelector(".chip-del").addEventListener("click", (e) => {
+        e.stopPropagation(); state.quads[q].splice(idx, 1); save(); renderQuads();
+      });
+      chip.addEventListener("pointerdown", (e) => startDrag(e, q, item));
+      list.appendChild(chip);
+    });
+  });
+}
+document.querySelectorAll(".q-add button").forEach((btn) => {
+  btn.addEventListener("click", () => addQuadItem(btn.dataset.q, btn.parentElement.querySelector("input")));
+});
+document.querySelectorAll(".q-add input").forEach((inp) => {
+  inp.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); addQuadItem(inp.dataset.q, inp); }
+  });
+});
+function addQuadItem(q, inp) {
+  if (!inp) inp = document.querySelector('.q-add input[data-q="' + q + '"]');
+  const v = inp.value.trim();
+  if (!v) return;
+  state.quads[q].push(v);
+  inp.value = "";
+  save(); renderQuads();
+  inp.focus();
+}
+
+/* ---------- 拖拽（鼠标 + 触屏通用） ---------- */
+const ghost = $("ghost");
+let drag = null;
+function startDrag(e, q, item) {
+  if (e.button !== undefined && e.button !== 0) return;
+  drag = { q, item };
+  ghost.textContent = item;
+  ghost.style.display = "block";
+  moveGhost(e);
+  window.addEventListener("pointermove", onDragMove);
+  window.addEventListener("pointerup", onDragEnd, { once: true });
+  e.preventDefault();
+}
+function moveGhost(e) {
+  ghost.style.left = (e.clientX + 14) + "px";
+  ghost.style.top = (e.clientY - 14) + "px";
+}
+function overTable(e) {
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  return !!(el && el.closest("#tableWrap"));
+}
+function dropQuadAt(e) {
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  return el ? el.closest(".quad") : null;
+}
+function onDragMove(e) {
+  if (!drag) return;
+  moveGhost(e);
+  const overT = overTable(e);
+  $("tableWrap").classList.toggle("droptarget", overT);
+  const qEl = dropQuadAt(e);
+  document.querySelectorAll(".quad").forEach((q) => {
+    q.classList.toggle("drop-hint", !overT && !!qEl && q === qEl && q.dataset.q !== drag.q);
+  });
+}
+function onDragEnd(e) {
+  window.removeEventListener("pointermove", onDragMove);
+  $("tableWrap").classList.remove("droptarget");
+  document.querySelectorAll(".quad.drop-hint").forEach((q) => q.classList.remove("drop-hint"));
+  ghost.style.display = "none";
+  if (drag) {
+    if (overTable(e)) {
+      addRow({ type: "task", name: drag.item, priority: drag.q ? PRIO_BY_Q[drag.q] : "" });
+    } else if (drag.q) {
+      // 拖到别的象限 → 移动过去
+      const qEl = dropQuadAt(e);
+      if (qEl && qEl.dataset.q && qEl.dataset.q !== drag.q) {
+        const src = state.quads[drag.q];
+        const idx = src.indexOf(drag.item);
+        if (idx >= 0) src.splice(idx, 1);
+        state.quads[qEl.dataset.q].push(drag.item);
+        save(); renderQuads();
+      }
+    }
+  }
+  drag = null;
+}
+/* 三餐格子：拖进表格直接加一行 */
+document.querySelectorAll(".meal-chip").forEach((el) => {
+  el.addEventListener("pointerdown", (e) => startDrag(e, null, el.dataset.meal));
+});
+
+/* ---------- 行操作 ---------- */
+let rowSeq = 1;
+function addRow(extra) {
+  const last = state.rows[state.rows.length - 1];
+  const lastEnd = last && t2m(last.end) !== null ? last.end : (state.wake || "07:00");
+  const row = Object.assign({
+    id: "r" + Date.now() + "_" + (rowSeq++),
+    type: "task", start: lastEnd, end: m2t(t2m(lastEnd) + 30),
+    name: "", priority: "", aStart: "", aEnd: "", note: "", dur: 10
+  }, extra || {});
+  if (row.type === "break") row.end = row.start && t2m(row.start) !== null ? m2t(t2m(row.start) + row.dur) : row.start;
+  state.rows.push(row);
+  save(); renderTable();
+}
+$("addTaskBtn").addEventListener("click", () => addRow({ type: "task" }));
+$("addBreakBtn").addEventListener("click", () => addRow({ type: "break" }));
+
+$("tbody").addEventListener("change", (e) => {
+  const tr = e.target.closest("tr[data-id]");
+  if (!tr) return;
+  const row = state.rows.find((r) => r.id === tr.dataset.id);
+  if (!row) return;
+  const f = e.target.dataset.f;
+  const v = e.target.value;
+  if (!f) return;
+
+  if (f === "start" || f === "end") row[f] = v;
+  if (f === "prio") row.priority = v;
+  if (f === "aStart" || f === "aEnd") row[f] = v;
+  if (f === "note") row.note = v;
+  if (f === "dur") row.dur = Number(v);
+
+  if (row.type === "break") {
+    // 休息行：时长和开始时间联动结束时间
+    if (f === "dur" && t2m(row.start) !== null) row.end = m2t(t2m(row.start) + row.dur);
+    if (f === "start" && row.dur) row.end = m2t(t2m(row.start) + row.dur);
+    if (f === "end" && t2m(row.start) !== null) {
+      let d = diffMin(row.start, row.end);
+      row.dur = d;
+    }
+  }
+  // 某行结束时间变化 → 下一行开始时间自动跟上
+  if (f === "end") propagateFrom(row);
+  save(); renderTable();
+});
+// 文字类输入用 input 事件实时保存，不重渲染（避免打字时失焦）
+$("tbody").addEventListener("input", (e) => {
+  const tr = e.target.closest("tr[data-id]");
+  if (!tr) return;
+  const row = state.rows.find((r) => r.id === tr.dataset.id);
+  if (!row) return;
+  const f = e.target.dataset.f;
+  if (f === "name") { row.name = e.target.value; save(); }
+  if (f === "note") { row.note = e.target.value; save(); }
+});
+function propagateFrom(row) {
+  const i = state.rows.indexOf(row);
+  const next = state.rows[i + 1];
+  if (!next || t2m(row.end) === null) return;
+  next.start = row.end;
+  if (next.type === "break" && next.dur) next.end = m2t(t2m(next.start) + next.dur);
+}
+$("tbody").addEventListener("click", (e) => {
+  const btn = e.target.closest(".del-btn");
+  if (!btn) return;
+  const tr = btn.closest("tr[data-id]");
+  const i = state.rows.findIndex((r) => r.id === tr.dataset.id);
+  if (i >= 0) { state.rows.splice(i, 1); save(); renderTable(); }
+});
+
+/* ---------- 复制行：双击或长按 ---------- */
+function duplicateRow(id) {
+  const i = state.rows.findIndex((r) => r.id === id);
+  if (i < 0) return;
+  const copy = Object.assign({}, state.rows[i], { id: "r" + Date.now() + "_" + (rowSeq++) });
+  state.rows.splice(i + 1, 0, copy);
+  save(); renderTable();
+}
+function isFormEl(t) { return !!(t.closest && t.closest("input, select, button, textarea")); }
+$("tbody").addEventListener("dblclick", (e) => {
+  if (isFormEl(e.target)) return;
+  const tr = e.target.closest("tr[data-id]");
+  if (tr) duplicateRow(tr.dataset.id);
+});
+let lpTimer = null, lpRowId = null;
+$("tbody").addEventListener("pointerdown", (e) => {
+  if (isFormEl(e.target)) return;
+  const tr = e.target.closest("tr[data-id]");
+  if (!tr) return;
+  lpRowId = tr.dataset.id;
+  lpTimer = setTimeout(() => { duplicateRow(lpRowId); lpTimer = null; }, 700);
+  const cancel = () => {
+    if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; }
+    window.removeEventListener("pointermove", cancel);
+    window.removeEventListener("pointerup", cancel);
+  };
+  window.addEventListener("pointermove", cancel);
+  window.addEventListener("pointerup", cancel);
+});
+
+/* ---------- 行拖动排序：按住序号格上下拖 ---------- */
+const dropLine = $("dropLine");
+$("tbody").addEventListener("pointerdown", (e) => {
+  if (isFormEl(e.target)) return;
+  const nc = e.target.closest(".num-cell");
+  const tr = e.target.closest("tr[data-id]");
+  if (!nc || !tr) return;
+  const dragRow = { id: tr.dataset.id, x: e.clientX, y: e.clientY, moved: false };
+  const onMove = (ev) => {
+    if (!dragRow.moved) {
+      if (Math.hypot(ev.clientX - dragRow.x, ev.clientY - dragRow.y) < 7) return;
+      dragRow.moved = true;
+      const r0 = state.rows.find((r) => r.id === dragRow.id);
+      ghost.textContent = r0 && r0.type === "break" ? "休息" : (r0 && r0.name) || "移动";
+      ghost.style.display = "block";
+    }
+    ev.preventDefault();
+    moveGhost(ev);
+    const r = $("tableWrap").getBoundingClientRect();
+    dropLine.style.display = "block";
+    dropLine.style.left = r.left + 6 + "px";
+    dropLine.style.width = (r.width - 12) + "px";
+    dropLine.style.top = Math.max(r.top, Math.min(r.bottom, ev.clientY)) + "px";
+  };
+  const onUp = (ev) => {
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", onUp);
+    if (dragRow.moved) {
+      let count = 0;
+      document.querySelectorAll("#tbody tr[data-id]").forEach((t) => {
+        const r = t.getBoundingClientRect();
+        if (r.top + r.height / 2 < ev.clientY) count++;
+      });
+      const i = state.rows.findIndex((r) => r.id === dragRow.id);
+      let j = count; if (j > i) j -= 1;
+      j = Math.max(0, Math.min(state.rows.length, j));
+      if (j !== i) {
+        const row = state.rows.splice(i, 1)[0];
+        state.rows.splice(j, 0, row);
+        save(); renderTable();
+      }
+    }
+    ghost.style.display = "none";
+    dropLine.style.display = "none";
+  };
+  window.addEventListener("pointermove", onMove);
+  window.addEventListener("pointerup", onUp);
+});
+
+/* ---------- 行上移 / 下移 ---------- */
+$("tbody").addEventListener("click", (e) => {
+  const mv = e.target.closest(".mv-btn");
+  if (!mv) return;
+  const tr = mv.closest("tr[data-id]");
+  const i = state.rows.findIndex((r) => r.id === tr.dataset.id);
+  const j = mv.dataset.mv === "up" ? i - 1 : i + 1;
+  if (i < 0 || j < 0 || j >= state.rows.length) return;
+  const tmp = state.rows[i];
+  state.rows[i] = state.rows[j];
+  state.rows[j] = tmp;
+  save(); renderTable();
+});
+
+/* ---------- 时间滚轮：点一下直接弹原生滚轮/时钟选择器，不用打字 ---------- */
+function popPicker(e) {
+  const inp = e.target;
+  if (inp && inp.type === "time") { try { if (inp.showPicker) inp.showPicker(); } catch (err) {} }
+}
+$("tbody").addEventListener("click", popPicker);
+$("wakeInput").addEventListener("click", popPicker);
+$("sleepInput").addEventListener("click", popPicker);
+
+/* ---------- 起床 / 睡觉 / 复盘 ---------- */
+$("wakeInput").addEventListener("change", () => { state.wake = $("wakeInput").value; save(); });
+$("sleepInput").addEventListener("change", () => { state.sleep = $("sleepInput").value; save(); });
+$("dayReview").addEventListener("input", () => { state.review = $("dayReview").value; save(); });
+
+function updateRemain() {
+  const el = $("remainText");
+  const sl = t2m(state.sleep);
+  const last = state.rows[state.rows.length - 1];
+  const lastEnd = last && t2m(last.end) !== null ? t2m(last.end) : null;
+  if (sl === null || lastEnd === null) { el.textContent = ""; return; }
+  let left = sl - lastEnd;
+  if (left < 0) { el.textContent = "超出睡觉时间 " + fmtDur(-left); return; }
+  el.textContent = "安排完后距离睡觉还有 " + fmtDur(left);
+}
+
+/* ---------- 模态框通用 ---------- */
+function openMask(id) { $(id).classList.add("show"); }
+function closeMask(id) { $(id).classList.remove("show"); if (id === "familyMask" && famTimer) { clearInterval(famTimer); famTimer = null; } }
+document.querySelectorAll(".modal-mask .close-x").forEach((b) => b.addEventListener("click", () => closeMask(b.closest(".modal-mask").id)));
+document.querySelectorAll(".modal-mask").forEach((m) => m.addEventListener("click", (e) => { if (e.target === m) closeMask(m.id); }));
+
+/* ---------- 历史安排 ---------- */
+$("historyBtn").addEventListener("click", () => { buildHistory(); openMask("historyMask"); });
+function buildHistory() {
+  const keys = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k.indexOf(LS_PREFIX) === 0 && k !== FAMILY_KEY) {
+      const d = k.slice(LS_PREFIX.length);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(d)) keys.push(d);
+    }
+  }
+  keys.sort().reverse();
+  const byYM = {};
+  keys.forEach((k) => { const parts = k.split("-"); const y = parts[0], m = parts[1]; (byYM[y] = byYM[y] || {})[m] = (byYM[y][m] || []).concat(k); });
+  const cy = curDate.slice(0, 4), cm = curDate.slice(5, 7);
+  let html = "";
+  Object.keys(byYM).sort().reverse().forEach((y) => {
+    html += '<div class="hist-group' + (y === cy ? " open" : "") + '">'
+      + '<button class="hist-head"><span class="arrow">▶</span>' + y + " 年</button><div class='hist-body'>";
+    Object.keys(byYM[y]).sort().reverse().forEach((m) => {
+      html += '<div class="hist-group' + (y === cy && m === cm ? " open" : "") + '">'
+        + '<button class="hist-head hist-month-h"><span class="arrow">▶</span>' + Number(m) + " 月</button><div class='hist-body'><div class='hist-days'>";
+      byYM[y][m].forEach((k) => {
+        const d = Number(k.split("-")[2]);
+        let cnt = 0;
+        try { cnt = (JSON.parse(localStorage.getItem(LS_PREFIX + k) || "{}").rows || []).filter((r) => r.type === "task").length; } catch (e) {}
+        const dt = new Date(Number(y), Number(m) - 1, d);
+        html += '<button class="hist-day" data-date="' + k + '"><b>' + d + "日</b> 周" + WEEK[dt.getDay()] + (cnt ? " · " + cnt + "件" : " · 空") + "</button>";
+      });
+      html += "</div></div></div>";
+    });
+    html += "</div></div>";
+  });
+  $("historyList").innerHTML = html || '<div class="muted" style="margin-top:8px">还没有任何记录</div>';
+  $("historyList").querySelectorAll(".hist-head").forEach((b) =>
+    b.addEventListener("click", () => b.parentElement.classList.toggle("open")));
+  $("historyList").querySelectorAll(".hist-day").forEach((b) => b.addEventListener("click", () => { switchDate(b.dataset.date); closeMask("historyMask"); }));
+}
+
+/* ---------- 家人共享（云端同步） ---------- */
+const FAMILY_KEY = LS_PREFIX + "family";
+const SHARE_PREFIX = "fms-planner-share-";
+const LOGIN_PREFIX = "fms-planner-login-";
+const TD_URL = "https://textdb.dev/api/data/";
+const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+let family = {};
+try { family = JSON.parse(localStorage.getItem(FAMILY_KEY)) || {}; } catch (e) { family = {}; }
+if (!family.peers) family.peers = {};
+family.code = family.code || null;
+family.name = family.name || "";
+family.loginCode = family.loginCode || null;
+family.loginSync = family.loginSync !== false;
+family.loggedInAs = family.loggedInAs || null;
+function saveFamily() { localStorage.setItem(FAMILY_KEY, JSON.stringify(family)); }
+
+async function tdGet(key) {
+  const res = await fetch(TD_URL + key, { cache: "no-store" });
+  const txt = await res.text();
+  return txt.indexOf("value=") === 0 ? txt.slice(6) : txt;
+}
+async function tdPut(key, val) {
+  const res = await fetch(TD_URL + key, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: "value=" + encodeURIComponent(val)
+  });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+}
+function setSync(t) { const el = $("syncStatus"); if (el) el.textContent = t; }
+
+let pubTimer = null;
+function publishSoon() { if (pubTimer) clearTimeout(pubTimer); pubTimer = setTimeout(publishNow, 3000); }
+async function publishNow() {
+  if (!family.code) return;
+  const payload = JSON.stringify({
+    name: family.name, date: curDate, updatedAt: Date.now(),
+    bound: Object.keys(family.peers),
+    plan: { wake: state.wake, sleep: state.sleep, quads: state.quads, rows: state.rows, review: state.review }
+  });
+  try {
+    await tdPut(SHARE_PREFIX + family.code, payload);
+    setSync("已同步 ✓ " + new Date().toLocaleTimeString());
+  } catch (e) { setSync("同步失败：网络不可用"); }
+}
+
+/* ---------- 登录账号（整账号双向同步） ---------- */
+function collectAll() {
+  const days = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k.indexOf(LS_PREFIX) === 0 && /^\d{4}-\d{2}-\d{2}$/.test(k.slice(LS_PREFIX.length))) {
+      days[k.slice(LS_PREFIX.length)] = localStorage.getItem(k);
+    }
+  }
+  return { days: days, family: { code: family.code, name: family.name, peers: family.peers, loginCode: family.loginCode } };
+}
+let loginTimer = null;
+function loginSoon() {
+  if (!family.loginCode || !family.loginSync) return;
+  if (loginTimer) clearTimeout(loginTimer);
+  loginTimer = setTimeout(uploadLogin, 3000);
+}
+async function uploadLogin() {
+  if (!family.loginCode || !family.loginSync) return;
+  try { await tdPut(LOGIN_PREFIX + family.loginCode, JSON.stringify(collectAll())); } catch (e) {}
+}
+async function genUniqueCode(prefix) {
+  for (let t = 0; t < 8; t++) {
+    let c = "";
+    for (let i = 0; i < 4; i++) c += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+    try { const v = await tdGet(prefix + c); if (!v) return c; } catch (e) { return null; }
+  }
+  return null;
+}
+$("genLoginBtn").addEventListener("click", async () => {
+  family.loginCode = null; saveFamily();
+  $("myLoginBox").textContent = "生成中…";
+  const c = await genUniqueCode(LOGIN_PREFIX);
+  if (!c) { $("myLoginBox").textContent = "——"; $("loginStatus").textContent = "生成失败：网络不可用"; return; }
+  family.loginCode = c; family.loginSync = true; saveFamily();
+  $("myLoginBox").textContent = c;
+  renderFamily();
+  uploadLogin();
+});
+$("copyLoginBtn").addEventListener("click", () => {
+  if (!family.loginCode) return;
+  if (navigator.clipboard) navigator.clipboard.writeText(family.loginCode);
+  $("copyLoginBtn").textContent = "已复制";
+  setTimeout(() => { $("copyLoginBtn").textContent = "复制"; }, 1200);
+});
+$("doLoginBtn").addEventListener("click", async () => {
+  const code = $("loginCodeInput").value.trim().toUpperCase();
+  if (!/^[A-Z2-9]{4}$/.test(code)) { alert("登录码格式不对：应为 4 位字母或数字"); return; }
+  $("doLoginBtn").textContent = "登录中…";
+  try {
+    const v = await tdGet(LOGIN_PREFIX + code);
+    if (!v) {
+      alert("找不到这个登录码，确认对方已经在「登录账号」里点过「生成」");
+    } else {
+      const data = JSON.parse(v);
+      if (!data || !data.days) throw new Error("bad");
+      Object.keys(data.days).forEach((k) => {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(k)) localStorage.setItem(LS_PREFIX + k, data.days[k]);
+      });
+      if (data.family) {
+        family.code = data.family.code || family.code;
+        family.name = data.family.name || "";
+        family.peers = data.family.peers || {};
+        family.loginCode = data.family.loginCode || code;
+      } else {
+        family.loginCode = code;
+      }
+      family.loginSync = true;
+      family.loggedInAs = code;
+      saveFamily();
+      location.reload();
+      return;
+    }
+  } catch (e) { alert("登录失败：网络不可用"); }
+  $("doLoginBtn").textContent = "登录";
+});
+$("logoutBtn").addEventListener("click", () => {
+  family.loginSync = false;
+  family.loggedInAs = null;
+  saveFamily();
+  renderFamily();
+});
+/* 模式切换：共享码 / 登录账号 */
+$("famMode").addEventListener("change", () => {
+  const m = $("famMode").value;
+  $("sharePanel").style.display = m === "share" ? "" : "none";
+  $("loginPanel").style.display = m === "login" ? "" : "none";
+});
+
+$("genCodeBtn").addEventListener("click", async () => {
+  family.code = null; saveFamily();
+  $("myCodeBox").textContent = "生成中…";
+  for (let t = 0; t < 8; t++) {
+    let c = "";
+    for (let i = 0; i < 4; i++) c += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+    try {
+      const v = await tdGet(SHARE_PREFIX + c);
+      if (v) continue;
+    } catch (e) { setSync("生成失败：网络不可用"); $("myCodeBox").textContent = "——"; return; }
+    family.code = c; saveFamily();
+    $("myCodeBox").textContent = c;
+    publishNow();
+    return;
+  }
+  $("myCodeBox").textContent = "——";
+  setSync("生成失败：重试后仍冲突，请再试一次");
+});
+$("copyCodeBtn").addEventListener("click", () => {
+  if (!family.code) return;
+  if (navigator.clipboard) navigator.clipboard.writeText(family.code);
+  $("copyCodeBtn").textContent = "已复制";
+  setTimeout(() => { $("copyCodeBtn").textContent = "复制"; }, 1200);
+});
+$("myNameInput").addEventListener("change", () => { family.name = $("myNameInput").value.trim(); saveFamily(); publishSoon(); });
+
+$("addPeerBtn").addEventListener("click", async () => {
+  const code = $("peerCodeInput").value.trim().toUpperCase();
+  const remark = $("peerNameInput").value.trim();
+  if (!/^[A-Z2-9]{4}$/.test(code)) { alert("共享码格式不对：应为 4 位字母或数字"); return; }
+  if (code === family.code) { alert("这是你自己的共享码～"); return; }
+  $("addPeerBtn").textContent = "添加中…";
+  try {
+    const v = await tdGet(SHARE_PREFIX + code);
+    if (!v) {
+      alert("找不到这个共享码，确认对方已经点过「生成」");
+    } else {
+      const data = JSON.parse(v);
+      family.peers[code] = {
+        remark: remark || data.name || "家人",
+        theirName: data.name || "",
+        updatedAt: data.updatedAt || 0, date: data.date || "", plan: data.plan || null
+      };
+      saveFamily(); renderPeers();
+    }
+  } catch (e) { alert("添加失败：网络不可用"); }
+  $("addPeerBtn").textContent = "添加";
+  $("peerCodeInput").value = ""; $("peerNameInput").value = "";
+});
+
+let famTimer = null;
+$("familyBtn").addEventListener("click", () => {
+  renderFamily(); openMask("familyMask");
+  publishNow(); refreshPeers();
+  if (famTimer) clearInterval(famTimer);
+  famTimer = setInterval(refreshPeers, 30000);
+});
+$("refreshPeersBtn").addEventListener("click", refreshPeers);
+
+async function refreshPeers() {
+  const codes = Object.keys(family.peers);
+  if (!codes.length) { renderPeers(); return; }
+  setSync("正在刷新家人数据…");
+  for (const code of codes) {
+    try {
+      const v = await tdGet(SHARE_PREFIX + code);
+      if (v) {
+        const data = JSON.parse(v);
+        // 解绑检测：对方已把我从 TA 的列表移除 → 自动解绑
+        if (Array.isArray(data.bound) && family.code && data.bound.indexOf(family.code) < 0) {
+          delete family.peers[code];
+          continue;
+        }
+        const p = family.peers[code];
+        p.updatedAt = data.updatedAt || p.updatedAt;
+        p.date = data.date || p.date;
+        p.plan = data.plan || p.plan;
+        p.theirName = data.name || p.theirName || "";
+      }
+    } catch (e) {}
+  }
+  saveFamily(); renderPeers();
+  setSync("已刷新 ✓ " + new Date().toLocaleTimeString());
+}
+
+function renderPeers() {
+  const codes = Object.keys(family.peers);
+  const el = $("peerList");
+  if (!codes.length) { el.innerHTML = '<div class="muted" style="margin-top:8px">还没有添加家人</div>'; return; }
+  el.innerHTML = "";
+  codes.forEach((code) => {
+    const p = family.peers[code];
+    const when = p.updatedAt ? new Date(p.updatedAt).toLocaleString() : "暂无数据";
+    const row = document.createElement("div");
+    row.className = "fam-row";
+    row.innerHTML =
+      '<span class="fam-name">' + esc(p.remark) + '</span>' +
+      '<span class="muted">' + code + (p.theirName && p.theirName !== p.remark ? " · " + esc(p.theirName) : "") + '</span>' +
+      '<span class="muted" style="flex:1">' + (p.date ? esc(p.date) + " · " : "") + when + '</span>' +
+      '<button class="mini-btn" data-view="' + code + '">查看计划</button>' +
+      '<button class="mini-btn" data-rename="' + code + '">改备注</button>' +
+      '<button class="mini-btn danger" data-del="' + code + '">解绑</button>';
+    el.appendChild(row);
+  });
+  el.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => viewPeer(b.dataset.view)));
+  el.querySelectorAll("[data-rename]").forEach((b) => b.addEventListener("click", () => {
+    const code = b.dataset.rename;
+    const nn = prompt("备注姓名：", family.peers[code].remark);
+    if (nn !== null) { family.peers[code].remark = nn.trim() || family.peers[code].remark; saveFamily(); renderPeers(); }
+  }));
+  el.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => {
+    if (!confirm("解绑 " + (family.peers[b.dataset.del].remark || b.dataset.del) + "？解绑后双方都看不到对方的共享了。")) return;
+    delete family.peers[b.dataset.del]; saveFamily(); renderPeers(); publishSoon();
+  }));
+}
+function renderFamily() {
+  $("myCodeBox").textContent = family.code || "——";
+  $("myNameInput").value = family.name || "";
+  $("myLoginBox").textContent = family.loginCode || "——";
+  $("logoutBtn").style.display = family.loggedInAs ? "" : "none";
+  const st = $("loginStatus");
+  if (family.loggedInAs) st.textContent = "当前已登录账号 " + family.loggedInAs + "，修改会自动双向同步";
+  else if (family.loginCode && family.loginSync) st.textContent = "本账号数据自动同步中（在其他设备登录此码即可共用）";
+  else if (family.loginCode) st.textContent = "已退出登录（本地数据保留，不再同步）";
+  else st.textContent = "";
+  renderPeers();
+}
+
+function viewPeer(code) {
+  const p = family.peers[code];
+  const plan = p.plan;
+  let html = "";
+  if (!plan) {
+    html = '<div class="muted">TA 还没有同步过计划</div>';
+  } else {
+    html = '<div class="muted">规划日期：' + esc(p.date) + " · 起床 " + esc(plan.wake || "") + " · 睡觉 " + esc(plan.sleep || "") + "</div>";
+    html += '<table class="ro-table"><thead><tr><th>#</th><th>时段</th><th>时长</th><th>优</th><th>事项</th><th>复盘</th></tr></thead><tbody>';
+    let n = 0;
+    (plan.rows || []).forEach((r) => {
+      const d = calc(r);
+      if (r.type === "break") {
+        html += '<tr><td>休</td><td>' + esc(r.start) + " – " + esc(r.end) + '</td><td>' + fmtDur(r.dur) + '</td><td>—</td><td class="ro-break">休息</td><td>' + esc(r.note || "") + "</td></tr>";
+      } else {
+        n++;
+        html += '<tr><td>' + n + '</td><td>' + esc(r.start) + " – " + esc(r.end) + '</td><td>' + fmtDur(d.d) + '</td><td>' + esc(r.priority || "") + '</td><td>' + esc(r.name || "") + '</td><td>' + esc(r.note || "") + "</td></tr>";
+      }
+    });
+    html += "</tbody></table>";
+    if (!(plan.rows || []).length) html += '<div class="muted" style="margin-top:8px">TA 的表格还是空的</div>';
+    if (plan.review) html += '<div style="margin-top:10px;font-size:13px"><b>复盘：</b>' + esc(plan.review) + "</div>";
+  }
+  $("peerTitle").textContent = (p.remark || code) + " 的计划";
+  $("peerContent").innerHTML = html;
+  openMask("peerMask");
+}
+
+/* ---------- 启动 ---------- */
+state = loadState(curDate);
+renderAll();
+</script>
+</body>
+</html>
